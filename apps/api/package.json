@@ -6,6 +6,8 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+    "seed": "tsx src/db/seed.ts",
+    "db:schema": "psql $DATABASE_URL -f src/db/schema.sql",
     "lint": "eslint src --ext .ts",
     "type-check": "tsc --noEmit"
   },
