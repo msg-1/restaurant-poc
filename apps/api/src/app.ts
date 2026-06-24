@@ -16,7 +16,11 @@ const app = express()
 
 app.use(helmet())
 app.use(cors({
-  origin: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:3000'],
+  origin: (origin, cb) => {
+    const allowed = process.env.CORS_ORIGINS?.split(',') ?? ['http://localhost:3000', 'http://localhost:8081']
+    if (!origin || allowed.includes(origin)) cb(null, true)
+    else cb(new Error(`CORS: ${origin} not allowed`))
+  },
   credentials: true,
 }))
 app.use(express.json())
