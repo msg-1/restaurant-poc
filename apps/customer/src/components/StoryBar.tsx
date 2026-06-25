@@ -9,68 +9,75 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, spacing, font, radius } from '../theme'
-import type { Story } from '@restaurant/shared'
+import type { Story } from '../types'
 
 interface Props {
   stories: Story[]
   onPress: (story: Story) => void
+  onCameraPress?: () => void
 }
 
-export default function StoryBar({ stories, onPress }: Props) {
+export default function StoryBar({ stories, onPress, onCameraPress }: Props) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.container}
-    >
-      {/* Camera / Add Story bubble */}
-      <View style={styles.item}>
-        <View style={[styles.ring, styles.addRing]}>
-          <View style={styles.avatar}>
-            <Ionicons name="camera" size={24} color={colors.textSecondary} />
-          </View>
-        </View>
-        <Text style={styles.label} numberOfLines={1}>Today</Text>
-      </View>
-
-      {stories.map((story) => (
-        <TouchableOpacity key={story.id} style={styles.item} onPress={() => onPress(story)}>
-          <View style={styles.ring}>
+    <View style={styles.root}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.container}
+      >
+        {/* Camera / Add Story bubble — always visible */}
+        <TouchableOpacity style={styles.item} onPress={onCameraPress} activeOpacity={0.7}>
+          <View style={[styles.ring, styles.addRing]}>
             <View style={styles.avatar}>
-              {story.type === 'video' ? (
-                <View style={styles.videoThumb}>
-                  <Ionicons name="play" size={18} color={colors.white} />
-                </View>
-              ) : (
-                <Image
-                  source={{ uri: story.mediaUrl }}
-                  style={StyleSheet.absoluteFill}
-                  resizeMode="cover"
-                />
-              )}
+              <Ionicons name="camera" size={24} color={colors.accent} />
             </View>
           </View>
-          <Text style={styles.label} numberOfLines={1}>
-            {story.caption ?? 'Story'}
-          </Text>
+          <Text style={styles.label} numberOfLines={1}>Camera</Text>
         </TouchableOpacity>
-      ))}
-    </ScrollView>
+
+        {stories.map((story) => (
+          <TouchableOpacity key={story.id} style={styles.item} onPress={() => onPress(story)} activeOpacity={0.8}>
+            <View style={styles.ring}>
+              <View style={styles.avatar}>
+                {story.type === 'video' ? (
+                  <View style={styles.videoThumb}>
+                    <Ionicons name="play" size={18} color={colors.white} />
+                  </View>
+                ) : (
+                  <Image
+                    source={{ uri: story.mediaUrl }}
+                    style={StyleSheet.absoluteFill}
+                    resizeMode="cover"
+                  />
+                )}
+              </View>
+            </View>
+            <Text style={styles.label} numberOfLines={1}>
+              {story.caption ?? 'Story'}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      {/* Bottom separator */}
+      <View style={styles.separator} />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  root: { backgroundColor: colors.background },
   container: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     gap: spacing.lg,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   item: {
     alignItems: 'center',
     gap: spacing.xs,
-    width: 68,
+    width: 70,
   },
   ring: {
     width: 66,
@@ -103,5 +110,10 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: font.xs,
     textAlign: 'center',
+  },
+  separator: {
+    height: 0.5,
+    backgroundColor: colors.border,
+    marginTop: spacing.sm,
   },
 })

@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { colors, spacing, font } from '../theme'
 import { useSessionStore } from '../store/sessionStore'
 import { getFeedVideos } from '../api'
-import type { FeedVideo } from '@restaurant/shared'
+import type { FeedVideo } from '../types'
 
 const { width: W, height: H } = Dimensions.get('window')
 const ITEM_HEIGHT = H

@@ -7,12 +7,13 @@ import {
   Dimensions,
   Image,
   Pressable,
+  Platform,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Video, ResizeMode } from 'expo-av'
 import { colors, spacing, font, radius } from '../theme'
 import { useCartStore } from '../store/cartStore'
-import type { MenuItem } from '@restaurant/shared'
+import type { MenuItem } from '../types'
 
 interface Props {
   item: MenuItem
@@ -22,7 +23,23 @@ interface Props {
 }
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window')
-const MEDIA_HEIGHT = SCREEN_WIDTH * 0.9
+const MEDIA_HEIGHT = Platform.OS === 'web'
+  ? Math.min(SCREEN_WIDTH * 0.75, 420)
+  : SCREEN_WIDTH * 0.9
+
+// Per-category visual identity for the no-photo placeholder
+const CATEGORY_THEMES: Record<string, { emoji: string; bg: string; accent: string }> = {
+  'Starters':     { emoji: '🥗', bg: '#0F1A0A', accent: '#6BCB5A' },
+  'Main Course':  { emoji: '🍛', bg: '#1A0E06', accent: '#FF8C42' },
+  'Desserts':     { emoji: '🍰', bg: '#180A16', accent: '#E87FD8' },
+  'Beverages':    { emoji: '🧃', bg: '#07121C', accent: '#48B8E8' },
+}
+const DEFAULT_THEME = { emoji: '🍽️', bg: '#1C1008', accent: colors.accent }
+
+function getCategoryTheme(categoryName?: string) {
+  if (!categoryName) return DEFAULT_THEME
+  return CATEGORY_THEMES[categoryName] ?? DEFAULT_THEME
+}
 
 export default function MenuItemCard({ item, isVisible, onLike, likedIds }: Props) {
   const [expanded, setExpanded] = useState(false)
@@ -35,6 +52,7 @@ export default function MenuItemCard({ item, isVisible, onLike, likedIds }: Prop
 
   const primaryMedia = item.media?.[0]
   const isVideo = primaryMedia?.type === 'video'
+  const theme = getCategoryTheme(item.category?.name)
 
   const handleAddToCart = useCallback(() => {
     addItem({
@@ -74,8 +92,20 @@ export default function MenuItemCard({ item, isVisible, onLike, likedIds }: Prop
             <Image source={{ uri: primaryMedia.url }} style={styles.media} resizeMode="cover" />
           )
         ) : (
-          <View style={[styles.media, styles.placeholder]}>
-            <Ionicons name="image-outline" size={48} color={colors.textMuted} />
+          // Styled placeholder — category colour + emoji + dish name
+          <View style={[styles.media, styles.placeholder, { backgroundColor: theme.bg }]}>
+            {/* Decorative rings */}
+            <View style={[styles.ring, styles.ringOuter, { borderColor: theme.accent + '18' }]} />
+            <View style={[styles.ring, styles.ringInner, { borderColor: theme.accent + '30' }]} />
+
+            {/* Content */}
+            <Text style={styles.placeholderEmoji}>{theme.emoji}</Text>
+            <Text style={[styles.placeholderName, { color: colors.text }]}>{item.name}</Text>
+            {item.category && (
+              <View style={[styles.categoryPill, { backgroundColor: theme.accent + '22', borderColor: theme.accent + '55' }]}>
+                <Text style={[styles.categoryPillText, { color: theme.accent }]}>{item.category.name}</Text>
+              </View>
+            )}
           </View>
         )}
 
@@ -88,10 +118,7 @@ export default function MenuItemCard({ item, isVisible, onLike, likedIds }: Prop
       {/* Actions row */}
       <View style={styles.actions}>
         <View style={styles.actionsLeft}>
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={() => onLike(item.id, isLiked)}
-          >
+          <TouchableOpacity style={styles.actionBtn} onPress={() => onLike(item.id, isLiked)}>
             <Ionicons
               name={isLiked ? 'heart' : 'heart-outline'}
               size={26}
@@ -124,9 +151,6 @@ export default function MenuItemCard({ item, isVisible, onLike, likedIds }: Prop
       {/* Info */}
       <View style={styles.info}>
         <Text style={styles.name}>{item.name}</Text>
-        {item.category && (
-          <Text style={styles.category}>{item.category.name}</Text>
-        )}
         {item.description && (
           <Pressable onPress={() => setExpanded((v) => !v)}>
             <Text style={styles.description} numberOfLines={expanded ? undefined : 2}>
@@ -160,25 +184,46 @@ const styles = StyleSheet.create({
     margin: spacing.sm,
     borderRadius: radius.full,
   },
-  featuredText: {
-    color: colors.white,
-    fontSize: font.xs,
-    fontWeight: '700',
-  },
+  featuredText: { color: colors.white, fontSize: font.xs, fontWeight: '700' },
   mediaContainer: {
-    width: SCREEN_WIDTH,
+    width: '100%',
     height: MEDIA_HEIGHT,
     position: 'relative',
   },
-  media: {
-    width: '100%',
-    height: '100%',
-  },
+  media: { width: '100%', height: '100%' },
+
+  // Placeholder
   placeholder: {
-    backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.md,
+    overflow: 'hidden',
   },
+  ring: {
+    position: 'absolute',
+    borderRadius: 9999,
+    borderWidth: 1,
+  },
+  ringOuter: { width: 280, height: 280 },
+  ringInner: { width: 180, height: 180 },
+  placeholderEmoji: { fontSize: 72, lineHeight: 88 },
+  placeholderName: {
+    fontSize: font.xl,
+    fontWeight: '800',
+    textAlign: 'center',
+    paddingHorizontal: spacing.xl,
+    letterSpacing: -0.3,
+  },
+  categoryPill: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    marginTop: spacing.xs,
+  },
+  categoryPillText: { fontSize: font.sm, fontWeight: '700' },
+
+  // Price
   pricePill: {
     position: 'absolute',
     bottom: spacing.sm,
@@ -188,11 +233,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: radius.full,
   },
-  priceText: {
-    color: colors.white,
-    fontSize: font.md,
-    fontWeight: '700',
-  },
+  priceText: { color: colors.white, fontSize: font.md, fontWeight: '700' },
+
+  // Actions
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -200,20 +243,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  actionsLeft: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  actionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  actionCount: {
-    color: colors.text,
-    fontSize: font.sm,
-    fontWeight: '600',
-  },
+  actionsLeft: { flexDirection: 'row', gap: spacing.md },
+  actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actionCount: { color: colors.text, fontSize: font.sm, fontWeight: '600' },
   cartBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -228,37 +260,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.success,
   },
-  cartBtnText: {
-    color: colors.white,
-    fontSize: font.sm,
-    fontWeight: '700',
-  },
-  cartBtnTextActive: {
-    color: colors.success,
-  },
+  cartBtnText: { color: colors.white, fontSize: font.sm, fontWeight: '700' },
+  cartBtnTextActive: { color: colors.success },
+
+  // Info
   info: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
     gap: 4,
   },
-  name: {
-    color: colors.text,
-    fontSize: font.lg,
-    fontWeight: '700',
-  },
-  category: {
-    color: colors.accent,
-    fontSize: font.sm,
-    fontWeight: '600',
-  },
+  name: { color: colors.text, fontSize: font.lg, fontWeight: '700' },
   description: {
     color: colors.textSecondary,
     fontSize: font.sm,
     lineHeight: 20,
     marginTop: 2,
   },
-  more: {
-    color: colors.textMuted,
-    fontSize: font.sm,
-  },
+  more: { color: colors.textMuted, fontSize: font.sm },
 })

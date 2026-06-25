@@ -1,25 +1,44 @@
 {
   "expo": {
-    "name": "customer",
-    "slug": "customer",
+    "name": "MenuGram",
+    "slug": "menugram",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.menugram.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "MenuGram uses your camera to capture food photos and videos.",
+        "NSMicrophoneUsageDescription": "MenuGram uses your microphone to record video with audio.",
+        "NSPhotoLibraryUsageDescription": "MenuGram needs access to your photo library to select images."
+      }
     },
     "android": {
+      "package": "com.menugram.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+        "backgroundColor": "#000000"
+      }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "./plugins/withPodfileShims"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1246a8e9-98a3-49fd-81b8-053829446313"
+      }
     }
   }
 }

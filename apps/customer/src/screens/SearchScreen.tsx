@@ -15,7 +15,7 @@ import { colors, spacing, font, radius } from '../theme'
 import { useSessionStore } from '../store/sessionStore'
 import { getMenuItems, getCategories, likeItem, unlikeItem } from '../api'
 import MenuItemCard from '../components/MenuItemCard'
-import type { MenuItem, Category } from '@restaurant/shared'
+import type { MenuItem, Category } from '../types'
 
 export default function SearchScreen() {
   const restaurantId = useSessionStore((s) => s.restaurantId)
@@ -64,9 +64,10 @@ export default function SearchScreen() {
 
   return (
     <SafeAreaView style={styles.root}>
-      {/* Search bar */}
+
+      {/* ── Search bar ── */}
       <View style={styles.searchRow}>
-        <Ionicons name="search" size={20} color={colors.textMuted} />
+        <Ionicons name="search" size={18} color={colors.textMuted} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search dishes..."
@@ -81,32 +82,35 @@ export default function SearchScreen() {
         )}
       </View>
 
-      {/* Category chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chips}
-        contentContainerStyle={styles.chipsContent}
-      >
-        <TouchableOpacity
-          style={[styles.chip, !selectedCategory && styles.chipActive]}
-          onPress={() => setSelectedCategory(null)}
+      {/* ── Category chips ── */}
+      <View style={styles.chipsWrapper}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContent}
+          style={styles.chipsScroll}
         >
-          <Text style={[styles.chipText, !selectedCategory && styles.chipTextActive]}>All</Text>
-        </TouchableOpacity>
-        {categories.map((cat) => (
           <TouchableOpacity
-            key={cat.id}
-            style={[styles.chip, selectedCategory === cat.id && styles.chipActive]}
-            onPress={() => setSelectedCategory(selectedCategory === cat.id ? null : cat.id)}
+            style={[styles.chip, !selectedCategory && styles.chipActive]}
+            onPress={() => setSelectedCategory(null)}
           >
-            <Text style={[styles.chipText, selectedCategory === cat.id && styles.chipTextActive]}>
-              {cat.name}
-            </Text>
+            <Text style={[styles.chipText, !selectedCategory && styles.chipTextActive]}>All</Text>
           </TouchableOpacity>
-        ))}
-      </ScrollView>
+          {categories.map((cat) => (
+            <TouchableOpacity
+              key={cat.id}
+              style={[styles.chip, selectedCategory === cat.id && styles.chipActive]}
+              onPress={() => setSelectedCategory(selectedCategory === cat.id ? null : cat.id)}
+            >
+              <Text style={[styles.chipText, selectedCategory === cat.id && styles.chipTextActive]}>
+                {cat.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
 
+      {/* ── Results ── */}
       {loading ? (
         <View style={styles.centered}>
           <ActivityIndicator color={colors.accent} />
@@ -115,6 +119,8 @@ export default function SearchScreen() {
         <FlatList
           data={filtered}
           keyExtractor={(i) => i.id}
+          style={styles.list}
+          showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <MenuItemCard
               item={item}
@@ -129,7 +135,6 @@ export default function SearchScreen() {
               <Text style={styles.emptyText}>No dishes found</Text>
             </View>
           }
-          showsVerticalScrollIndicator={false}
         />
       )}
     </SafeAreaView>
@@ -138,14 +143,17 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     backgroundColor: colors.surface,
-    margin: spacing.lg,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 2,
     borderRadius: radius.lg,
     borderWidth: 0.5,
     borderColor: colors.border,
@@ -154,13 +162,22 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontSize: font.md,
+    paddingVertical: 0,   // prevent extra height on Android/web
   },
-  chips: { maxHeight: 44 },
+
+  // chips — explicit height so nothing clips
+  chipsWrapper: {
+    height: 48,
+    borderBottomWidth: 0.5,
+    borderBottomColor: colors.border,
+  },
+  chipsScroll: { flex: 1 },
   chipsContent: {
     paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
     gap: spacing.sm,
-    flexDirection: 'row',
     alignItems: 'center',
+    flexDirection: 'row',
   },
   chip: {
     paddingHorizontal: spacing.md,
@@ -173,6 +190,9 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { color: colors.textSecondary, fontSize: font.sm, fontWeight: '600' },
   chipTextActive: { color: colors.white },
+
+  list: { flex: 1 },
+
   centered: {
     flex: 1,
     alignItems: 'center',

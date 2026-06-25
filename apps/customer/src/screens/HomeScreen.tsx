@@ -11,6 +11,8 @@ import {
   TouchableOpacity,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { colors, spacing, font } from '../theme'
 import { useSessionStore } from '../store/sessionStore'
 import { useCartStore } from '../store/cartStore'
@@ -18,11 +20,15 @@ import StoryBar from '../components/StoryBar'
 import MenuItemCard from '../components/MenuItemCard'
 import CartSheet from '../components/CartSheet'
 import { getMenuItems, getStories, likeItem, unlikeItem } from '../api'
-import type { MenuItem, Story } from '@restaurant/shared'
+import type { MenuItem, Story } from '../types'
+import type { RootStackParamList } from '../navigation'
+
+type Nav = NativeStackNavigationProp<RootStackParamList>
 
 export default function HomeScreen() {
   const restaurantId = useSessionStore((s) => s.restaurantId)
   const totalItems = useCartStore((s) => s.totalItems())
+  const navigation = useNavigation<Nav>()
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
   const [stories, setStories] = useState<Story[]>([])
@@ -43,9 +49,8 @@ export default function HomeScreen() {
       ])
       setMenuItems(items)
       setStories(storyList)
-    } catch {
-      // network errors silently fail on initial load
-    } finally {
+    } catch {}
+    finally {
       setLoading(false)
       setRefreshing(false)
     }
@@ -53,10 +58,7 @@ export default function HomeScreen() {
 
   useEffect(() => { load() }, [load])
 
-  const onRefresh = useCallback(() => {
-    setRefreshing(true)
-    load()
-  }, [load])
+  const onRefresh = useCallback(() => { setRefreshing(true); load() }, [load])
 
   const handleLike = useCallback(async (id: string, wasLiked: boolean) => {
     setLikedIds((prev) => {
@@ -74,7 +76,6 @@ export default function HomeScreen() {
     try {
       wasLiked ? await unlikeItem(id) : await likeItem(id)
     } catch {
-      // revert on failure
       setLikedIds((prev) => {
         const next = new Set(prev)
         wasLiked ? next.add(id) : next.delete(id)
@@ -83,28 +84,27 @@ export default function HomeScreen() {
     }
   }, [])
 
-  const onViewableItemsChanged = useCallback(
+  const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
       const first = viewableItems[0]
       setVisibleId(first ? (first.item as MenuItem).id : null)
-    },
-    []
-  )
-
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.accent} />
-      </View>
-    )
-  }
+    }
+  ).current
 
   return (
     <SafeAreaView style={styles.root}>
-      {/* Header */}
+      {/* Instagram-style header */}
       <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.headerBtn}
+          onPress={() => navigation.navigate('Camera')}
+        >
+          <Ionicons name="camera-outline" size={28} color={colors.white} />
+        </TouchableOpacity>
+
         <Text style={styles.logo}>MenuGram</Text>
-        <TouchableOpacity onPress={() => setCartOpen(true)} style={styles.cartBtn}>
+
+        <TouchableOpacity style={styles.headerBtn} onPress={() => setCartOpen(true)}>
           <Ionicons name="bag-outline" size={26} color={colors.white} />
           {totalItems > 0 && (
             <View style={styles.cartBadge}>
@@ -114,40 +114,40 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={menuItems}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <MenuItemCard
-            item={item}
-            isVisible={visibleId === item.id}
-            onLike={handleLike}
-            likedIds={likedIds}
-          />
-        )}
-        ListHeaderComponent={
-          stories.length > 0 ? (
+      {loading ? (
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.accent} />
+        </View>
+      ) : (
+        <FlatList
+          data={menuItems}
+          keyExtractor={(item) => item.id}
+          style={styles.list}
+          showsVerticalScrollIndicator={false}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={viewabilityConfig.current}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
+          }
+          ListHeaderComponent={
             <StoryBar stories={stories} onPress={() => {}} />
-          ) : null
-        }
-        ListEmptyComponent={
-          <View style={styles.centered}>
-            <Ionicons name="restaurant-outline" size={48} color={colors.textMuted} />
-            <Text style={styles.emptyText}>Menu coming soon</Text>
-          </View>
-        }
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={viewabilityConfig.current}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.accent}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-        style={styles.list}
-      />
+          }
+          ListEmptyComponent={
+            <View style={styles.centered}>
+              <Ionicons name="restaurant-outline" size={48} color={colors.textMuted} />
+              <Text style={styles.emptyText}>Menu coming soon</Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <MenuItemCard
+              item={item}
+              isVisible={visibleId === item.id}
+              onLike={handleLike}
+              likedIds={likedIds}
+            />
+          )}
+        />
+      )}
 
       <CartSheet visible={cartOpen} onClose={() => setCartOpen(false)} />
     </SafeAreaView>
@@ -155,28 +155,25 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  root: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: 0.5,
     borderBottomColor: colors.border,
+  },
+  headerBtn: {
+    padding: spacing.xs,
+    position: 'relative',
   },
   logo: {
     color: colors.white,
     fontSize: font.xl,
     fontWeight: '800',
     letterSpacing: -0.5,
-  },
-  cartBtn: {
-    position: 'relative',
-    padding: 4,
   },
   cartBadge: {
     position: 'absolute',
@@ -189,14 +186,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cartBadgeText: {
-    color: colors.white,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  list: {
-    flex: 1,
-  },
+  cartBadgeText: { color: colors.white, fontSize: 9, fontWeight: '700' },
+  list: { flex: 1 },
   centered: {
     flex: 1,
     alignItems: 'center',
@@ -204,8 +195,5 @@ const styles = StyleSheet.create({
     paddingTop: 80,
     gap: spacing.md,
   },
-  emptyText: {
-    color: colors.textMuted,
-    fontSize: font.md,
-  },
+  emptyText: { color: colors.textMuted, fontSize: font.md },
 })

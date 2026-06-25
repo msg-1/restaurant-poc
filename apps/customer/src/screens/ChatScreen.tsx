@@ -16,7 +16,7 @@ import { colors, spacing, font, radius } from '../theme'
 import { useSessionStore } from '../store/sessionStore'
 import { getMessages, sendMessage } from '../api'
 import { useOrderSocket } from '../hooks/useSocket'
-import type { Message } from '@restaurant/shared'
+import type { Message } from '../types'
 
 export default function ChatScreen() {
   const activeOrderId = useSessionStore((s) => s.activeOrderId)

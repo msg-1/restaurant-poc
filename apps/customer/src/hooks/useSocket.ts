@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { io, Socket } from 'socket.io-client'
-import type { Message } from '@restaurant/shared'
+import type { Message } from '../types'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000'
 

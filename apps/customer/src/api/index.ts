@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { MenuItem, Category, Story, FeedVideo, Order, CartItem } from '@restaurant/shared'
+import type { MenuItem, Category, Story, FeedVideo, Order, CartItem } from '../types'
 
 export async function getRestaurant(restaurantId: string) {
   const { data } = await api.get(`/restaurants/${restaurantId}`)

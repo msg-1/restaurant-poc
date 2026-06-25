@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CartItem } from '@restaurant/shared'
+import type { CartItem } from '../types'
 
 interface CartState {
   items: CartItem[]

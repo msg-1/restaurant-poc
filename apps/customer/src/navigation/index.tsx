@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { View, Text, StyleSheet } from 'react-native'
 import { colors } from '../theme'
 import { useCartStore } from '../store/cartStore'
+import { useSessionStore } from '../store/sessionStore'
 
 import HomeScreen from '../screens/HomeScreen'
 import SearchScreen from '../screens/SearchScreen'
@@ -13,7 +14,7 @@ import ReelsScreen from '../screens/ReelsScreen'
 import ChatScreen from '../screens/ChatScreen'
 import ProfileScreen from '../screens/ProfileScreen'
 import ScanScreen from '../screens/ScanScreen'
-import { useSessionStore } from '../store/sessionStore'
+import CameraScreen from '../screens/CameraScreen'
 
 export type TabParamList = {
   Home: undefined
@@ -26,6 +27,7 @@ export type TabParamList = {
 export type RootStackParamList = {
   Scan: undefined
   Main: undefined
+  Camera: undefined
 }
 
 const Tab = createBottomTabNavigator<TabParamList>()
@@ -112,11 +114,18 @@ export default function RootNavigator() {
 
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_left' }}>
         {!sessionToken ? (
           <Stack.Screen name="Scan" component={ScanScreen} />
         ) : (
-          <Stack.Screen name="Main" component={TabNavigator} />
+          <>
+            <Stack.Screen name="Main" component={TabNavigator} />
+            <Stack.Screen
+              name="Camera"
+              component={CameraScreen}
+              options={{ animation: 'slide_from_left', presentation: 'fullScreenModal' }}
+            />
+          </>
         )}
       </Stack.Navigator>
     </NavigationContainer>
@@ -136,9 +145,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
-  badgeText: {
-    color: colors.white,
-    fontSize: 9,
-    fontWeight: '700',
-  },
+  badgeText: { color: colors.white, fontSize: 9, fontWeight: '700' },
 })
