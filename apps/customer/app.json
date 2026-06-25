@@ -17,7 +17,8 @@
       "infoPlist": {
         "NSCameraUsageDescription": "MenuGram uses your camera to capture food photos and videos.",
         "NSMicrophoneUsageDescription": "MenuGram uses your microphone to record video with audio.",
-        "NSPhotoLibraryUsageDescription": "MenuGram needs access to your photo library to select images."
+        "NSPhotoLibraryUsageDescription": "MenuGram needs access to your photo library to select images.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
