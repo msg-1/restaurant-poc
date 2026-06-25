@@ -1,6 +1,94 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+
+// ── Credentials (POC — replace with real auth before going live) ──────────────
+const CREDENTIALS: Record<string, "staff" | "admin"> = {
+  "staff123": "staff",
+  "admin999": "admin",
+};
+
+// ── Login screen ──────────────────────────────────────────────────────────────
+function LoginScreen({ onLogin }: { onLogin: (role: "staff" | "admin") => void }) {
+  const [pin, setPin]       = useState("");
+  const [error, setError]   = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => {
+      const role = CREDENTIALS[pin.trim()];
+      if (role) { onLogin(role); }
+      else { setError(true); setPin(""); }
+      setLoading(false);
+    }, 400);
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+      <div style={{ width: "100%", maxWidth: 360, padding: "0 24px" }}>
+        {/* Logo */}
+        <div style={{ textAlign: "center", marginBottom: 40 }}>
+          <div style={{ fontSize: 48, marginBottom: 12 }}>🌿</div>
+          <div style={{ fontSize: 22, fontWeight: 900, color: "#fff" }}>Spice Garden</div>
+          <div style={{ fontSize: 13, color: "#737373", marginTop: 4 }}>Staff Portal</div>
+        </div>
+
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: "#a8a8a8", display: "block", marginBottom: 6, letterSpacing: 0.5, textTransform: "uppercase" }}>
+              Access Code
+            </label>
+            <input
+              type="password"
+              value={pin}
+              onChange={(e) => { setPin(e.target.value); setError(false); }}
+              placeholder="Enter your access code"
+              autoComplete="off"
+              style={{
+                width: "100%", padding: "14px 16px", background: "#111",
+                border: `1px solid ${error ? "#ef4444" : "#262626"}`,
+                borderRadius: 10, color: "#fff", fontSize: 16,
+                outline: "none", boxSizing: "border-box",
+              }}
+            />
+            {error && (
+              <div style={{ fontSize: 12, color: "#ef4444", marginTop: 6 }}>Incorrect access code. Please try again.</div>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={!pin.trim() || loading}
+            style={{
+              padding: "14px 0", background: pin.trim() ? "#f97316" : "#1a1a1a",
+              border: "none", borderRadius: 10, color: pin.trim() ? "#fff" : "#525252",
+              fontSize: 15, fontWeight: 700, cursor: pin.trim() ? "pointer" : "default",
+              transition: "background 0.2s",
+            }}
+          >
+            {loading ? "Verifying…" : "Sign In"}
+          </button>
+        </form>
+
+        <div style={{ marginTop: 32, background: "#111", border: "1px solid #1a1a1a", borderRadius: 10, padding: "14px 16px" }}>
+          <div style={{ fontSize: 11, color: "#525252", marginBottom: 8, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>POC Demo Codes</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+              <span style={{ color: "#a8a8a8" }}>👷 Staff</span>
+              <span style={{ color: "#fff", fontFamily: "monospace", letterSpacing: 1 }}>staff123</span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+              <span style={{ color: "#a8a8a8" }}>🔑 Admin</span>
+              <span style={{ color: "#fff", fontFamily: "monospace", letterSpacing: 1 }}>admin999</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type OrderStatus = "served" | "preparing" | "pending";
@@ -108,8 +196,27 @@ const ORDER_STATUS_COLOR: Record<OrderStatus, string> = { served: "#22c55e", pre
 
 // ─────────────────────────────────────────────────────────────────────────────
 export default function AdminDashboard() {
-  const [role, setRole]               = useState<"staff" | "admin">("staff");
+  const [role, setRole]               = useState<"staff" | "admin" | null>(null);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
+
+  // Persist login across page refreshes
+  useEffect(() => {
+    const saved = localStorage.getItem("admin_role") as "staff" | "admin" | null;
+    if (saved) setRole(saved);
+  }, []);
+
+  function handleLogin(r: "staff" | "admin") {
+    localStorage.setItem("admin_role", r);
+    setRole(r);
+  }
+  function handleLogout() {
+    localStorage.removeItem("admin_role");
+    setRole(null);
+  }
+
+  if (!role) return <LoginScreen onLogin={handleLogin} />;
+
+  const currentRole = role;
 
   const activeTables  = TABLES.filter((t) => t.status === "active");
   const totalRevenue  = TABLES.reduce((s, t) => s + tableTotal(t.orders), 0);
@@ -132,23 +239,20 @@ export default function AdminDashboard() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          {/* Role switcher */}
-          <div style={{ display: "flex", background: "#1a1a1a", border: "1px solid #262626", borderRadius: 8, overflow: "hidden" }}>
-            {(["staff", "admin"] as const).map((r) => (
-              <button key={r} onClick={() => setRole(r)} style={{
-                padding: "7px 16px", fontSize: 13, fontWeight: role === r ? 700 : 400,
-                background: role === r ? "#f97316" : "transparent",
-                color: role === r ? "#fff" : "#a8a8a8",
-                border: "none", cursor: "pointer", textTransform: "capitalize",
-              }}>
-                {r === "staff" ? "👷 Staff" : "🔑 Admin"}
-              </button>
-            ))}
+          {/* Role badge */}
+          <div style={{ padding: "7px 14px", background: "#1a1a1a", border: "1px solid #262626", borderRadius: 8, fontSize: 13, color: "#fff", fontWeight: 700 }}>
+            {currentRole === "staff" ? "👷 Staff" : "🔑 Admin"}
           </div>
 
-          <Link href="/admin/qr" style={{ padding: "7px 14px", background: "#1a1a1a", border: "1px solid #262626", borderRadius: 8, fontSize: 13, color: "#fff", textDecoration: "none", display: "flex", alignItems: "center", gap: 6 }}>
-            📱 QR Codes
-          </Link>
+          {currentRole === "admin" && (
+            <Link href="/admin/qr" style={{ padding: "7px 14px", background: "#1a1a1a", border: "1px solid #262626", borderRadius: 8, fontSize: 13, color: "#fff", textDecoration: "none", display: "flex", alignItems: "center", gap: 6 }}>
+              📱 QR Codes
+            </Link>
+          )}
+
+          <button onClick={handleLogout} style={{ padding: "7px 14px", background: "transparent", border: "1px solid #262626", borderRadius: 8, fontSize: 13, color: "#a8a8a8", cursor: "pointer" }}>
+            Sign out
+          </button>
         </div>
       </header>
 
@@ -158,7 +262,7 @@ export default function AdminDashboard() {
         <aside style={{ width: 260, flexShrink: 0, background: "#111", borderRight: "1px solid #1a1a1a", display: "flex", flexDirection: "column", overflowY: "auto" }}>
 
           {/* Admin-only: stat strip */}
-          {role === "admin" && (
+          {currentRole === "admin" && (
             <div style={{ padding: "14px 16px", borderBottom: "1px solid #1a1a1a" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 {[
@@ -210,9 +314,9 @@ export default function AdminDashboard() {
         <main style={{ flex: 1, overflowY: "auto", padding: 24 }}>
 
           {!selectedTableData ? (
-            <Overview role={role} />
+            <Overview role={currentRole} />
           ) : (
-            <TableDetail table={selectedTableData} role={role} />
+            <TableDetail table={selectedTableData} role={currentRole} />
           )}
 
         </main>
